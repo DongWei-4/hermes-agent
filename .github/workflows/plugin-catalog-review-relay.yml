@@ -19,7 +19,9 @@ permissions: {}
 jobs:
   relay:
     name: Relay to the trusted-tier gate
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    runs-on: >-
+      ${{ github.repository == 'DongWei-4/hermes-agent' && startsWith(github.event.pull_request.base.ref, 'master-v') &&
+      'ubuntu-24.04' || 'blacksmith-2vcpu-ubuntu-2404' }}
     timeout-minutes: 2
     steps:
       - run: echo "relayed"
