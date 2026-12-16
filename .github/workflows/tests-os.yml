@@ -84,8 +84,12 @@ concurrency:
 jobs:
   os-tests:
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.timeout || 30 }}
+    runs-on: >-
+      ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+      startsWith(github.base_ref, 'master-v') && matrix.hosted_runner || matrix.runner }}
+    timeout-minutes: >-
+      ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+      startsWith(github.base_ref, 'master-v') && fromJSON('90') || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -97,6 +101,7 @@ jobs:
           # each), and 20 was no faster (3 runs).
           - name: macOS-only tests
             runner: blacksmith-12vcpu-macos-latest
+            hosted_runner: macos-15
             marker: macos
             workers: '16'
           # 16 vCPU (16 workers, as on 32): the job takes ~4 min instead of ~3.2, still
@@ -106,6 +111,7 @@ jobs:
           # fixture's idle deadline.
           - name: Windows-only tests
             runner: blacksmith-16vcpu-windows-2025
+            hosted_runner: windows-2025
             marker: windows
             workers: '16'
     steps:
@@ -327,7 +333,9 @@ jobs:
             -v --tb=short
         env:
           # Per row: see the matrix comments.
-          HERMES_TEST_WORKERS: ${{ matrix.workers }}
+          HERMES_TEST_WORKERS: >-
+            ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+            startsWith(github.base_ref, 'master-v') && '4' || matrix.workers }}
           # Belt-and-suspenders with tests/conftest.py's env blanking: no
           # test may reach a real provider API.
           OPENROUTER_API_KEY: ''
@@ -364,8 +372,12 @@ jobs:
     # push, dispatch, and release runs still execute it.
     name: Windows-only tests (arm64)
     if: inputs.windows_arm64
-    runs-on: windows-latest-16-core-arm
-    timeout-minutes: 60
+    runs-on: >-
+      ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+      startsWith(github.base_ref, 'master-v') && 'windows-11-arm' || 'windows-latest-16-core-arm' }}
+    timeout-minutes: >-
+      ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+      startsWith(github.base_ref, 'master-v') && fromJSON('90') || 60 }}
     steps:
       - name: Checkout code
         uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
@@ -429,7 +441,9 @@ jobs:
             -m "platforms and not integration" \
             -v --tb=short
         env:
-          HERMES_TEST_WORKERS: '16'
+          HERMES_TEST_WORKERS: >-
+            ${{ github.repository == 'DongWei-4/hermes-agent' && github.event_name == 'pull_request' &&
+            startsWith(github.base_ref, 'master-v') && '4' || '16' }}
           OPENROUTER_API_KEY: ''
           OPENAI_API_KEY: ''
           NOUS_API_KEY: ''
